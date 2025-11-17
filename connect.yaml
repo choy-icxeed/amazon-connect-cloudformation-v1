@@ -1,0 +1,91 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Demo provisioning of a default Amazon Connect instance.
+
+Parameters:
+  InstanceAlias:
+    Type: String
+    Default: demo-connect-instance
+
+Resources:
+  KMSKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: KMS for Amazon Connect recordings
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: EnableIAMPermissions
+            Effect: Allow
+            Principal:
+              AWS: !Sub arn:aws:iam::${AWS::AccountId}:root
+            Action: "kms:*"
+            Resource: "*"
+
+  CallRecordingBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${InstanceAlias}-recordings-${AWS::AccountId}"
+      VersioningConfiguration:
+        Status: Enabled
+    DeletionPolicy: Retain
+
+  ConnectInstance:
+    Type: AWS::Connect::Instance
+    Properties:
+      IdentityManagementType: CONNECT_MANAGED
+      InboundCallsEnabled: true
+      OutboundCallsEnabled: true
+      InstanceAlias: !Ref InstanceAlias
+
+  InstanceStorage:
+    Type: AWS::Connect::InstanceStorageConfig
+    Properties:
+      InstanceArn: !GetAtt ConnectInstance.Arn
+      ResourceType: CALL_RECORDINGS
+      StorageType: S3
+      S3Config:
+        BucketName: !Ref CallRecordingBucket
+        BucketPrefix: recordings
+        EncryptionConfig:
+          EncryptionType: KMS
+          KeyId: !Ref KMSKey
+
+  Hours:
+    Type: AWS::Connect::HoursOfOperation
+    Properties:
+      InstanceArn: !GetAtt ConnectInstance.Arn
+      Name: DefaultHours
+      TimeZone: America/New_York
+      Config:
+        - Day: MONDAY
+          StartTime: {Hours: 9, Minutes: 0}
+          EndTime: {Hours: 17, Minutes: 0}
+        - Day: TUESDAY
+          StartTime: {Hours: 9, Minutes: 0}
+          EndTime: {Hours: 17, Minutes: 0}
+
+  Queue:
+    Type: AWS::Connect::Queue
+    Properties:
+      InstanceArn: !GetAtt ConnectInstance.Arn
+      Name: TestQueue
+      HoursOfOperationArn: !GetAtt Hours.Arn
+
+  RoutingProfile:
+    Type: AWS::Connect::RoutingProfile
+    Properties:
+      InstanceArn: !GetAtt ConnectInstance.Arn
+      Name: DefaultRouting
+      DefaultOutboundQueueArn: !GetAtt Queue.Arn
+      QueueConfigs:
+        - QueueReference:
+            QueueArn: !GetAtt Queue.Arn
+          Priority: 1
+          Delay: 0
+
+Outputs:
+  InstanceId:
+    Value: !Ref ConnectInstance
+  InstanceArn:
+    Value: !GetAtt ConnectInstance.Arn
