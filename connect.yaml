@@ -85,7 +85,8 @@ Resources:
     Properties:
       InstanceArn: !GetAtt ConnectInstance.Arn
       Name: TestQueue
-      HoursOfOperationArn: !Sub arn:aws:connect:${AWS::Region}:${AWS::AccountId}:instance/${ConnectInstance}/hours-of-operation/${Hours}
+      HoursOfOperationId: !Ref Hours  # Use Id, not ARN
+
 
 
   RoutingProfile:
