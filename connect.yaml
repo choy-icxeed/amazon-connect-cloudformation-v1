@@ -65,7 +65,7 @@ Resources:
         BucketPrefix: recordings
         EncryptionConfig:
           EncryptionType: KMS
-          KeyId: !Ref KMSKey
+          KeyId: !GetAtt KMSKey.Arn
 
   Hours:
     Type: AWS::Connect::HoursOfOperation
