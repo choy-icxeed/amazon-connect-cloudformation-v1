@@ -89,7 +89,7 @@ Resources:
             QueueArn: !GetAtt Queue.Arn
           Priority: 1
           Delay: 0
-
+ 
 Outputs:
   InstanceId:
     Value: !Ref ConnectInstance
