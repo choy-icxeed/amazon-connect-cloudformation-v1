@@ -85,9 +85,6 @@ Resources:
     Properties:
       InstanceArn: !GetAtt ConnectInstance.Arn
       Name: TestQueue
-      HoursOfOperationId: !Ref Hours  # Use Id, not ARN
-
-
 
   RoutingProfile:
     Type: AWS::Connect::RoutingProfile
