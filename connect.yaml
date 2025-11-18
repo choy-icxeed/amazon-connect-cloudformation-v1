@@ -4,7 +4,8 @@ Description: Demo provisioning of a default Amazon Connect instance.
 Parameters:
   InstanceAlias:
     Type: String
-    Default: !Sub "${AWS::StackName}-connect"  # Dynamic unique alias based on stack name
+    Description: Unique alias for the Amazon Connect instance
+    Default: demo-connect-instance-001  # Must be unique per account
 
 Resources:
   KMSKey:
@@ -22,8 +23,8 @@ Resources:
               AWS: !Sub arn:aws:iam::${AWS::AccountId}:root
             Action: "kms:*"
             Resource: "*"
-          # Allow stack execution role to manage the key
-          - Sid: AllowStackRole
+          # Allow GitHub Actions role to manage the key
+          - Sid: AllowGitHubActions
             Effect: Allow
             Principal:
               AWS: !Sub arn:aws:iam::${AWS::AccountId}:role/github-actions-connect-deploy
