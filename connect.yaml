@@ -6,7 +6,7 @@ Parameters:
     Type: String
     Description: Unique alias for the Amazon Connect instance
     Default: demo-connect-instance-001  # Must be unique per account
-
+ 
 Resources:
   KMSKey:
     Type: AWS::KMS::Key
