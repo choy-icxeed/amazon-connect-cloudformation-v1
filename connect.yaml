@@ -35,7 +35,6 @@ Resources:
   CallRecordingBucket:
     Type: AWS::S3::Bucket
     Properties:
-      BucketName: !Sub "${InstanceAlias}-recordings-${AWS::AccountId}-${AWS::StackName}"
       VersioningConfiguration:
         Status: Enabled
     DeletionPolicy: Retain
