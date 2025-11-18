@@ -5,7 +5,7 @@ Parameters:
   InstanceAlias:
     Type: String
     Default: demo-connect-instance
-
+ 
 Resources:
   KMSKey:
     Type: AWS::KMS::Key
