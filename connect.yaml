@@ -1,13 +1,14 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Demo provisioning of a default Amazon Connect instance.
+Description: Demo provisioning of a default Amazon Connect instance (Queue without HoursOfOperation).
 
 Parameters:
   InstanceAlias:
     Type: String
     Description: Unique alias for the Amazon Connect instance
     Default: demo-connect-instance-001  # Must be unique per account
-  
+
 Resources:
+  # KMS Key for call recordings
   KMSKey:
     Type: AWS::KMS::Key
     Properties:
@@ -16,14 +17,12 @@ Resources:
       KeyPolicy:
         Version: "2012-10-17"
         Statement:
-          # Allow root account full access
           - Sid: AllowRootAccount
             Effect: Allow
             Principal:
               AWS: !Sub arn:aws:iam::${AWS::AccountId}:root
             Action: "kms:*"
             Resource: "*"
-          # Allow GitHub Actions role to manage the key
           - Sid: AllowGitHubActions
             Effect: Allow
             Principal:
@@ -31,7 +30,18 @@ Resources:
             Action:
               - "kms:*"
             Resource: "*"
+          - Sid: AllowConnect
+            Effect: Allow
+            Principal:
+              Service: connect.amazonaws.com
+            Action:
+              - "kms:Encrypt"
+              - "kms:Decrypt"
+              - "kms:ReEncrypt*"
+              - "kms:GenerateDataKey*"
+            Resource: "*"
 
+  # S3 bucket for call recordings
   CallRecordingBucket:
     Type: AWS::S3::Bucket
     Properties:
@@ -39,6 +49,7 @@ Resources:
         Status: Enabled
     DeletionPolicy: Retain
 
+  # Amazon Connect instance
   ConnectInstance:
     Type: AWS::Connect::Instance
     Properties:
@@ -53,6 +64,7 @@ Resources:
         EarlyMedia: false
         UseCustomTTSVoices: false
 
+  # Instance storage for call recordings
   InstanceStorage:
     Type: AWS::Connect::InstanceStorageConfig
     Properties:
@@ -65,58 +77,16 @@ Resources:
         EncryptionConfig:
           EncryptionType: KMS
           KeyId: !GetAtt KMSKey.Arn
- 
-  # Create hours of operation
-  OperatingHours:
-    Type: AWS::Connect::HoursOfOperation
-    Properties:
-      Name: DefaultHours
-      InstanceArn: !GetAtt ConnectInstance.Arn
-      TimeZone: America/New_York
-      Config:
-        - Day: MONDAY
-          StartTime:
-            Hours: 8
-            Minutes: 0
-          EndTime:
-            Hours: 16
-            Minutes: 0
-        - Day: TUESDAY
-          StartTime:
-            Hours: 8
-            Minutes: 0
-          EndTime:
-            Hours: 16
-            Minutes: 0
-        - Day: WEDNESDAY
-          StartTime:
-            Hours: 8
-            Minutes: 0
-          EndTime:
-            Hours: 16
-            Minutes: 0
-        - Day: THURSDAY
-          StartTime:
-            Hours: 8
-            Minutes: 0
-          EndTime:
-            Hours: 16
-            Minutes: 0
-        - Day: FRIDAY
-          StartTime:
-            Hours: 8
-            Minutes: 0
-          EndTime:
-            Hours: 16
-            Minutes: 0
 
+  # Amazon Connect Queue (without HoursOfOperation)
   Queue:
     Type: AWS::Connect::Queue
     Properties:
       InstanceArn: !GetAtt ConnectInstance.Arn
       Name: TestQueue
-    # HoursOfOperationArn omitted
+      # HoursOfOperationArn omitted to avoid CloudFormation ARN validation issues
 
+  # Routing profile
   RoutingProfile:
     Type: AWS::Connect::RoutingProfile
     Properties:
@@ -134,3 +104,7 @@ Outputs:
     Value: !Ref ConnectInstance
   InstanceArn:
     Value: !GetAtt ConnectInstance.Arn
+  QueueArn:
+    Value: !GetAtt Queue.Arn
+  CallRecordingBucket:
+    Value: !Ref CallRecordingBucket
