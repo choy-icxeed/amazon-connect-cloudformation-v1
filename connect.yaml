@@ -133,10 +133,10 @@ Resources:
   Queue:
     Type: AWS::Connect::Queue
     Properties:
-      Description: Queue for sample cfn template
-      HoursOfOperationArn: !GetAtt OperatingHours.HoursOfOperationArn
       InstanceArn: !GetAtt ConnectInstance.Arn
-      Name: SampleQueue    
+      Name: TestQueue
+      HoursOfOperationArn: !Sub arn:aws:connect:${AWS::Region}:${AWS::AccountId}:instance/${ConnectInstance}/hours-of-operation/${OperatingHours}
+   
 
   # Routing profile
   RoutingProfile:
