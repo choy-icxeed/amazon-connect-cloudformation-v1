@@ -4,22 +4,31 @@ Description: Demo provisioning of a default Amazon Connect instance.
 Parameters:
   InstanceAlias:
     Type: String
-    Default: demo-connect-instance
+    Default: !Sub "${AWS::StackName}-connect"  # Dynamic unique alias based on stack name
 
 Resources:
   KMSKey:
     Type: AWS::KMS::Key
     Properties:
-      Description: KMS for Amazon Connect recordings
+      Description: KMS key for Amazon Connect recordings
       EnableKeyRotation: true
       KeyPolicy:
         Version: "2012-10-17"
         Statement:
-          - Sid: EnableIAMPermissions
+          # Allow root account full access
+          - Sid: AllowRootAccount
             Effect: Allow
             Principal:
               AWS: !Sub arn:aws:iam::${AWS::AccountId}:root
             Action: "kms:*"
+            Resource: "*"
+          # Allow stack execution role to manage the key
+          - Sid: AllowStackRole
+            Effect: Allow
+            Principal:
+              AWS: !Sub arn:aws:iam::${AWS::AccountId}:role/github-actions-connect-deploy
+            Action:
+              - "kms:*"
             Resource: "*"
 
   CallRecordingBucket:
@@ -89,7 +98,7 @@ Resources:
             QueueArn: !GetAtt Queue.Arn
           Priority: 1
           Delay: 0
- 
+
 Outputs:
   InstanceId:
     Value: !Ref ConnectInstance
