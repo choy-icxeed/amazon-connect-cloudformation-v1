@@ -5,7 +5,7 @@ Parameters:
   InstanceAlias:
     Type: String
     Default: demo-connect-instance
-  
+
 Resources:
   KMSKey:
     Type: AWS::KMS::Key
@@ -35,6 +35,14 @@ Resources:
     Properties:
       IdentityManagementType: CONNECT_MANAGED
       InstanceAlias: !Ref InstanceAlias
+      Attributes:
+        InboundCalls: true
+        OutboundCalls: true
+        AutoResolveBestVoices: true
+        ContactflowLogs: true
+        ContactLens: false
+        EarlyMedia: false
+        UseCustomTTSVoices: false
 
   InstanceStorage:
     Type: AWS::Connect::InstanceStorageConfig
