@@ -6,7 +6,7 @@ Parameters:
     Type: String
     Description: Unique alias for the Amazon Connect instance
     Default: demo-connect-instance-001
-
+ 
 Resources:
   # KMS Key for encrypting call recordings
   KMSKey:
