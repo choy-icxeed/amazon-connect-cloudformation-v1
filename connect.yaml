@@ -1,38 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Full Amazon Connect Environment
+Description: Minimal Amazon Connect environment (deployable-first)
 
 Resources:
-
-  # ----------------------------
-  # KMS Key for S3 Encryption
-  # ----------------------------
-  ConnectKMSKey:
-    Type: AWS::KMS::Key
-    Properties:
-      Description: "KMS Key for Amazon Connect recordings"
-      KeyPolicy:
-        Version: "2012-10-17"
-        Statement:
-          - Effect: Allow
-            Principal:
-              AWS: !Sub "arn:aws:iam::${AWS::AccountId}:root"
-            Action: "kms:*"
-            Resource: "*"
-
-  # ----------------------------
-  # S3 Bucket for call recordings
-  # ----------------------------
-  ConnectRecordingsBucket:
-    Type: AWS::S3::Bucket
-    Properties:
-      BucketName: !Sub "connect-recordings-${AWS::AccountId}"
-      VersioningConfiguration:
-        Status: Enabled
-      BucketEncryption:
-        ServerSideEncryptionConfiguration:
-          - ServerSideEncryptionByDefault:
-              SSEAlgorithm: aws:kms
-              KMSMasterKeyID: !Ref ConnectKMSKey
 
   # ----------------------------
   # Amazon Connect Instance
@@ -43,7 +12,7 @@ Resources:
       IdentityManagementType: SAML
       InboundCallsEnabled: true
       OutboundCallsEnabled: true
-      InstanceAlias: "FullConnectInstance"
+      InstanceAlias: "MinimalConnectInstance"
 
   # ----------------------------
   # Hours of Operation
@@ -53,7 +22,6 @@ Resources:
     Properties:
       InstanceArn: !GetAtt ConnectInstance.Arn
       Name: "BusinessHours"
-      Description: "Default business hours"
       TimeZone: "Asia/Manila"
       Config:
         - Day: MONDAY
@@ -71,24 +39,9 @@ Resources:
         - Day: FRIDAY
           StartTime: { Hours: 8, Minutes: 0 }
           EndTime: { Hours: 17, Minutes: 0 }
-      Tags:
-        - Key: Environment
-          Value: Dev
 
   # ----------------------------
-  # Contact Flow (Basic IVR)
-  # ----------------------------
-  WelcomeFlow:
-    Type: AWS::Connect::ContactFlow
-    Properties:
-      InstanceArn: !GetAtt ConnectInstance.Arn
-      Name: "WelcomeFlow"
-      Type: CONTACT_FLOW
-      Description: "Basic IVR flow"
-      Content: '{"Version":"2019-10-30","StartAction":{"Identifier":"Start","Type":"Start"}}'
-
-  # ----------------------------
-  # Queue
+  # Queue (Minimal)
   # ----------------------------
   BasicQueue:
     Type: AWS::Connect::Queue
@@ -96,35 +49,7 @@ Resources:
       InstanceArn: !GetAtt ConnectInstance.Arn
       HoursOfOperationArn: !Ref BusinessHours
       Name: "BasicQueue"
-      Description: "Main routing queue"
       Status: ENABLED
-      OutboundCallerConfig:
-        OutboundCallerIdName: "ConnectQueue"
-
-  # ----------------------------
-  # Routing Profile
-  # ----------------------------
-  BasicRoutingProfile:
-    Type: AWS::Connect::RoutingProfile
-    Properties:
-      InstanceArn: !GetAtt ConnectInstance.Arn
-      Name: "BasicRoutingProfile"
-      DefaultOutboundQueueArn: !Ref BasicQueue
-      QueueConfigs:
-        - QueueArn: !Ref BasicQueue
-          Delay: 0
-          Priority: 1
-
-  # ----------------------------
-  # Phone Number (Direct Dial)
-  # ----------------------------
-  DirectPhoneNumber:
-    Type: AWS::Connect::PhoneNumber
-    Properties:
-      TargetArn: !GetAtt ConnectInstance.Arn
-      Type: TOLL_FREE
-      CountryCode: PH
-      Prefix: "800"  # optional prefix for filtering
 
 Outputs:
   ConnectInstanceId:
@@ -138,7 +63,3 @@ Outputs:
   ConnectQueueArn:
     Description: "Queue ARN"
     Value: !Ref BasicQueue
-
-  ConnectPhoneNumber:
-    Description: "Phone Number"
-    Value: !Ref DirectPhoneNumber 
