@@ -1,18 +1,43 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Single Amazon Connect Stack (Instance, Hours, Queue, Contact Flow)
+Description: Full Amazon Connect Stack (deployable after instance is ACTIVE)
+
+Parameters:
+  ConnectInstanceArn:
+    Type: String
+    Description: "ARN of the existing Amazon Connect instance"
 
 Resources:
 
   # ----------------------------
-  # Amazon Connect Instance
+  # KMS Key for S3 encryption
   # ----------------------------
-  ConnectInstance:
-    Type: AWS::Connect::Instance
+  ConnectKMSKey:
+    Type: AWS::KMS::Key
     Properties:
-      IdentityManagementType: SAML
-      InboundCallsEnabled: true
-      OutboundCallsEnabled: true
-      InstanceAlias: "SingleConnectInstance"
+      Description: "KMS Key for Amazon Connect recordings"
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub "arn:aws:iam::${AWS::AccountId}:root"
+            Action: "kms:*"
+            Resource: "*"
+
+  # ----------------------------
+  # S3 Bucket for recordings
+  # ----------------------------
+  ConnectRecordingsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "connect-recordings-${AWS::AccountId}"
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: aws:kms
+              KMSMasterKeyID: !Ref ConnectKMSKey
 
   # ----------------------------
   # Hours of Operation
@@ -20,7 +45,7 @@ Resources:
   BusinessHours:
     Type: AWS::Connect::HoursOfOperation
     Properties:
-      InstanceArn: !GetAtt ConnectInstance.Arn
+      InstanceArn: !Ref ConnectInstanceArn
       Name: "BusinessHours"
       TimeZone: "Asia/Manila"
       Config:
@@ -41,37 +66,65 @@ Resources:
           EndTime: { Hours: 17, Minutes: 0 }
 
   # ----------------------------
-  # Basic Queue
+  # Queue
   # ----------------------------
   BasicQueue:
     Type: AWS::Connect::Queue
     Properties:
-      InstanceArn: !GetAtt ConnectInstance.Arn
+      InstanceArn: !Ref ConnectInstanceArn
       HoursOfOperationArn: !Ref BusinessHours
       Name: "BasicQueue"
       Status: ENABLED
 
   # ----------------------------
-  # Minimal Contact Flow
+  # Contact Flow
   # ----------------------------
   WelcomeFlow:
     Type: AWS::Connect::ContactFlow
     Properties:
-      InstanceArn: !GetAtt ConnectInstance.Arn
+      InstanceArn: !Ref ConnectInstanceArn
       Name: "WelcomeFlow"
       Type: CONTACT_FLOW
       Description: "Basic IVR Flow"
       Content: '{"Version":"2019-10-30","StartAction":{"Identifier":"Start","Type":"Start"}}'
 
+  # ----------------------------
+  # Routing Profile
+  # ----------------------------
+  BasicRoutingProfile:
+    Type: AWS::Connect::RoutingProfile
+    Properties:
+      InstanceArn: !Ref ConnectInstanceArn
+      Name: "BasicRoutingProfile"
+      DefaultOutboundQueueArn: !Ref BasicQueue
+      QueueConfigs:
+        - QueueArn: !Ref BasicQueue
+          Delay: 0
+          Priority: 1
+
+  # ----------------------------
+  # Phone Number (optional)
+  # ----------------------------
+  # DirectPhoneNumber:
+  #   Type: AWS::Connect::PhoneNumber
+  #   Properties:
+  #     TargetArn: !Ref ConnectInstanceArn
+  #     Type: TOLL_FREE
+  #     CountryCode: PH
+
 Outputs:
-  ConnectInstanceId:
-    Description: "Amazon Connect Instance ID"
-    Value: !GetAtt ConnectInstance.Id
-
-  ConnectInstanceArn:
-    Description: "Amazon Connect Instance ARN"
-    Value: !GetAtt ConnectInstance.Arn
-
   ConnectQueueArn:
     Description: "Queue ARN"
-    Value: !Ref BasicQueue 
+    Value: !Ref BasicQueue
+
+  ConnectFlowId:
+    Description: "Contact Flow ID"
+    Value: !Ref WelcomeFlow
+
+  ConnectRoutingProfileId:
+    Description: "Routing Profile ID"
+    Value: !Ref BasicRoutingProfile
+
+  RecordingsBucket:
+    Description: "S3 bucket for recordings"
+    Value: !Ref ConnectRecordingsBucket
