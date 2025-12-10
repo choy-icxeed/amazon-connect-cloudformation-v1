@@ -141,4 +141,4 @@ Outputs:
 
   ConnectPhoneNumber:
     Description: "Phone Number"
-    Value: !Ref DirectPhoneNumber
+    Value: !Ref DirectPhoneNumber 
