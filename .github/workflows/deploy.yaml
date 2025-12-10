@@ -24,7 +24,7 @@ jobs:
         run: |
           aws cloudformation package \
             --template-file connect.yaml \
-            --s3-bucket connect-artifacts-demo \
+            --s3-bucket test-cloudformation-artifacts-12102025 \
             --output-template-file packaged-template.yaml
 
       - name: Deploy CloudFormation stack
