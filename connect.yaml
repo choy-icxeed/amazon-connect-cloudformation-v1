@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Minimal Amazon Connect environment (deployable-first)
+Description: Single Amazon Connect Stack (Instance, Hours, Queue, Contact Flow)
 
 Resources:
 
@@ -12,7 +12,7 @@ Resources:
       IdentityManagementType: SAML
       InboundCallsEnabled: true
       OutboundCallsEnabled: true
-      InstanceAlias: "MinimalConnectInstance"
+      InstanceAlias: "SingleConnectInstance"
 
   # ----------------------------
   # Hours of Operation
@@ -41,7 +41,7 @@ Resources:
           EndTime: { Hours: 17, Minutes: 0 }
 
   # ----------------------------
-  # Queue (Minimal)
+  # Basic Queue
   # ----------------------------
   BasicQueue:
     Type: AWS::Connect::Queue
@@ -50,6 +50,18 @@ Resources:
       HoursOfOperationArn: !Ref BusinessHours
       Name: "BasicQueue"
       Status: ENABLED
+
+  # ----------------------------
+  # Minimal Contact Flow
+  # ----------------------------
+  WelcomeFlow:
+    Type: AWS::Connect::ContactFlow
+    Properties:
+      InstanceArn: !GetAtt ConnectInstance.Arn
+      Name: "WelcomeFlow"
+      Type: CONTACT_FLOW
+      Description: "Basic IVR Flow"
+      Content: '{"Version":"2019-10-30","StartAction":{"Identifier":"Start","Type":"Start"}}'
 
 Outputs:
   ConnectInstanceId:
