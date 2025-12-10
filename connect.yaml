@@ -1,5 +1,11 @@
-AWSTemplateFormatVersion: "2010-09-09"
-Description: "Basic Amazon Connect Setup"
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Amazon Connect instance with integrated HoursOfOperation and call recording configuration.
+
+Parameters:
+  InstanceAlias:
+    Type: String
+    Description: Unique alias for the Amazon Connect instance
+    Default: demo-connect-instance-001
 
 Resources:
 
