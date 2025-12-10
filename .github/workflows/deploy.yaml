@@ -20,16 +20,16 @@ jobs:
           aws-region: ap-northeast-1
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
 
-      - name: Package CloudFormation Template
+      - name: Package CloudFormation template
         run: |
           aws cloudformation package \
             --template-file connect.yaml \
-            --s3-bucket ${{ secrets.CF_ARTIFACT_BUCKET }} \
-            --output-template-file packaged.yaml
+            --s3-bucket connect-artifacts-demo \
+            --output-template-file packaged-template.yaml
 
-      - name: Deploy Amazon Connect Stack
+      - name: Deploy CloudFormation stack
         run: |
           aws cloudformation deploy \
-            --template-file packaged.yaml \
-            --stack-name AmazonConnectBasic \
-            --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM
+            --template-file packaged-template.yaml \
+            --stack-name SampleConnectStack \
+            --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND
